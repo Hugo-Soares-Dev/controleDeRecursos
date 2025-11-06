@@ -139,6 +139,59 @@ class AuthService:
         """Retorna todos os níveis de acesso"""
         query = "SELECT * FROM niveis_acesso ORDER BY nivel_hierarquia"
         return db_manager.execute_query(query)
+    
+    def update_user(self, user_id: int, username: str, nome_completo: str, 
+                   email: str, nivel_acesso_id: int, ativo: bool = True) -> bool:
+        """Atualiza dados de um usuário (sem alterar senha)"""
+        try:
+            query = """
+                UPDATE usuarios 
+                SET username = ?, nome_completo = ?, email = ?, 
+                    nivel_acesso_id = ?, ativo = ?, updated_at = ?
+                WHERE id = ?
+            """
+            
+            db_manager.execute_command(
+                query, 
+                (username, nome_completo, email, nivel_acesso_id, 
+                 ativo, datetime.now(), user_id)
+            )
+            return True
+        except Exception:
+            return False
+    
+    def update_user_with_password(self, user_id: int, username: str, 
+                                 nome_completo: str, email: str, 
+                                 nivel_acesso_id: int, password: str, 
+                                 ativo: bool = True) -> bool:
+        """Atualiza dados de um usuário incluindo nova senha"""
+        try:
+            password_hash = security.hash_password(password)
+            
+            query = """
+                UPDATE usuarios 
+                SET username = ?, password_hash = ?, nome_completo = ?, email = ?, 
+                    nivel_acesso_id = ?, ativo = ?, updated_at = ?
+                WHERE id = ?
+            """
+            
+            db_manager.execute_command(
+                query, 
+                (username, password_hash, nome_completo, email, 
+                 nivel_acesso_id, ativo, datetime.now(), user_id)
+            )
+            return True
+        except Exception:
+            return False
+    
+    def delete_user(self, user_id: int) -> bool:
+        """Exclui um usuário do sistema"""
+        try:
+            query = "DELETE FROM usuarios WHERE id = ?"
+            db_manager.execute_command(query, (user_id,))
+            return True
+        except Exception:
+            return False
 
 
 # Instância singleton

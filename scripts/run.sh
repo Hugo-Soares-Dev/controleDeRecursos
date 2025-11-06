@@ -10,6 +10,9 @@ NC='\033[0m' # No Color
 echo -e "${YELLOW}=== Sistema de Gerenciamento de Segurança - Indústrias Wayne ===${NC}"
 echo
 
+# Vai para o diretório raiz do projeto (um nível acima)
+cd "$(dirname "$0")/.." || exit 1
+
 # Verifica se o Python está instalado
 if ! command -v python3 &> /dev/null; then
     echo -e "${RED}Erro: Python3 não está instalado${NC}"

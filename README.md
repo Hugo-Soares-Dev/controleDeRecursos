@@ -3,10 +3,26 @@
 ## 📋 Descrição
 Sistema desktop desenvolvido em Python para controle de acesso e gerenciamento de recursos de segurança das Indústrias Wayne. Implementa autenticação baseada em roles, CRUD de recursos e dashboard de visualização, tudo funcionando localmente com SQLite.
 
+## 📁 Estrutura do Projeto
+```
+├── main.py              # Arquivo principal
+├── config.py            # Configurações do sistema
+├── requirements.txt     # Dependências Python
+├── gui/                 # Interface gráfica (CustomTkinter)
+├── services/            # Lógica de negócio
+├── database/            # Modelos e esquema do banco
+├── utils/              # Utilitários (permissões, segurança)
+├── data/               # Banco de dados SQLite
+├── logs/               # Arquivos de log
+├── docs/               # Documentação do projeto
+├── tests/              # Arquivos de teste
+└── scripts/            # Scripts de configuração e utilitários
+```
+
 ## 🚀 Execução Rápida
 ```bash
 # Execução automatizada (recomendado)
-./run.sh
+./scripts/run.sh
 
 # Ou manual
 python3 -m venv venv

@@ -5,9 +5,9 @@ import customtkinter as ctk
 from tkinter import ttk
 from config import APP_NAME, COLORS
 from gui.components import WayneButton, WayneLabel, WayneFrame, StatusBar, ConfirmDialog
-from utils.permissions import permissions, Permission
+from utils.permissions import permissions
 from services.resource_service import resource_service
-from services.auth_service import auth_service
+from gui.users_window import UsersWindow
 
 
 class MainWindow:
@@ -229,7 +229,6 @@ class MainWindow:
         try:
             # Carrega estatísticas de recursos
             resources_by_status = resource_service.get_resources_count_by_status()
-            resources_by_category = resource_service.get_resources_count_by_category()
             
             # Limpa cards existentes
             for widget in self.cards_frame.winfo_children():
@@ -312,8 +311,10 @@ class MainWindow:
     
     def open_users_window(self):
         """Abre a janela de gerenciamento de usuários"""
-        # TODO: Implementar janela de usuários
-        self.status_bar.set_status("Funcionalidade em desenvolvimento")
+        users_window = UsersWindow(self.user)
+        users_window.run()
+        # Recarrega dados após fechar a janela
+        self.load_dashboard_data()
     
     def logout(self):
         """Executa logout"""

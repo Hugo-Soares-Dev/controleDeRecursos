@@ -103,124 +103,105 @@ class StatusBar(ctk.CTkFrame):
         self.user_label.configure(text=f"Usuário: {user_name} ({user_role})")
 
 
-class ConfirmDialog(ctk.CTkToplevel):
-    """Dialog de confirmação personalizado"""
+class ConfirmDialog:
+    """Dialog de confirmação usando tkinter nativo"""
     
     def __init__(self, parent, title: str, message: str):
-        super().__init__(parent)
+        from tkinter import messagebox
         
-        self.result = False
-        self.title(title)
-        self.geometry("400x200")
-        self.resizable(False, False)
-        
-        # Centraliza a janela
-        self.transient(parent)
-        self.grab_set()
-        
-        # Frame principal
-        main_frame = WayneFrame(self)
-        main_frame.pack(fill='both', expand=True, padx=20, pady=20)
-        
-        # Mensagem
-        message_label = WayneLabel(
-            main_frame, 
-            text=message, 
-            font=('Arial', 12),
-            wraplength=350
-        )
-        message_label.pack(pady=20)
-        
-        # Botões
-        button_frame = ctk.CTkFrame(main_frame, fg_color='transparent')
-        button_frame.pack(pady=20)
-        
-        WayneButton(
-            button_frame, 
-            text="Sim", 
-            command=self._confirm,
-            fg_color=COLORS['success']
-        ).pack(side='left', padx=10)
-        
-        WayneButton(
-            button_frame, 
-            text="Cancelar", 
-            command=self._cancel,
-            fg_color=COLORS['danger']
-        ).pack(side='right', padx=10)
-        
-        # Centraliza na tela
-        self.center_window()
+        # Estratégia mais agressiva para garantir que o diálogo apareça na frente
+        if parent:
+            try:
+                # Salva o estado original da janela pai
+                original_topmost = parent.attributes('-topmost')
+                
+                # Força a janela pai para o topo temporariamente
+                parent.attributes('-topmost', True)
+                parent.focus_force()
+                parent.lift()
+                parent.update()  # Força atualização imediata
+                
+                # Usa messagebox com a janela pai como parent
+                self.result = messagebox.askyesno(title, message, parent=parent)
+                
+                # Restaura o estado original da janela pai
+                parent.attributes('-topmost', original_topmost)
+                
+            except Exception:
+                # Fallback: usa messagebox sem parent específico
+                self.result = messagebox.askyesno(title, message)
+        else:
+            # Se não há parent, usa messagebox direto
+            self.result = messagebox.askyesno(title, message)
     
-    def center_window(self):
-        """Centraliza a janela na tela"""
-        self.update_idletasks()
-        x = (self.winfo_screenwidth() // 2) - (400 // 2)
-        y = (self.winfo_screenheight() // 2) - (200 // 2)
-        self.geometry(f"400x200+{x}+{y}")
-    
-    def _confirm(self):
-        self.result = True
-        self.destroy()
-    
-    def _cancel(self):
-        self.result = False
-        self.destroy()
+    def wait_window(self):
+        """Compatibilidade - não precisa fazer nada pois messagebox já é modal"""
+        pass
 
 
 def show_error_dialog(parent, title: str, message: str):
-    """Mostra um dialog de erro"""
-    dialog = ctk.CTkToplevel(parent)
-    dialog.title(title)
-    dialog.geometry("400x150")
-    dialog.resizable(False, False)
-    dialog.transient(parent)
-    dialog.grab_set()
+    """Mostra um dialog de erro usando tkinter nativo"""
+    print(f"DEBUG: Criando dialog de erro - Title: {title}, Message: {message}")
     
-    # Centraliza
-    dialog.update_idletasks()
-    x = (dialog.winfo_screenwidth() // 2) - (400 // 2)
-    y = (dialog.winfo_screenheight() // 2) - (150 // 2)
-    dialog.geometry(f"400x150+{x}+{y}")
+    from tkinter import messagebox
     
-    # Conteúdo
-    frame = WayneFrame(dialog)
-    frame.pack(fill='both', expand=True, padx=20, pady=20)
+    # Estratégia mais agressiva para garantir que o diálogo apareça na frente
+    if parent:
+        try:
+            # Salva o estado original da janela pai
+            original_topmost = parent.attributes('-topmost')
+            
+            # Força a janela pai para o topo temporariamente
+            parent.attributes('-topmost', True)
+            parent.focus_force()
+            parent.lift()
+            parent.update()  # Força atualização imediata
+            
+            # Usa messagebox com a janela pai como parent
+            messagebox.showerror(title, message, parent=parent)
+            
+            # Restaura o estado original da janela pai
+            parent.attributes('-topmost', original_topmost)
+            
+        except Exception:
+            # Fallback: usa messagebox sem parent específico
+            messagebox.showerror(title, message)
+    else:
+        # Se não há parent, usa messagebox direto
+        messagebox.showerror(title, message)
     
-    WayneLabel(frame, text=message, wraplength=350, font=('Arial', 12)).pack(pady=20)
-    
-    WayneButton(
-        frame, 
-        text="OK", 
-        command=dialog.destroy,
-        fg_color=COLORS['danger']
-    ).pack(pady=10)
+    print("DEBUG: Dialog de erro fechado")
 
 
 def show_info_dialog(parent, title: str, message: str):
-    """Mostra um dialog informativo"""
-    dialog = ctk.CTkToplevel(parent)
-    dialog.title(title)
-    dialog.geometry("400x150")
-    dialog.resizable(False, False)
-    dialog.transient(parent)
-    dialog.grab_set()
+    """Mostra um dialog informativo usando tkinter nativo"""
+    print(f"DEBUG: Criando dialog de info - Title: {title}, Message: {message}")
     
-    # Centraliza
-    dialog.update_idletasks()
-    x = (dialog.winfo_screenwidth() // 2) - (400 // 2)
-    y = (dialog.winfo_screenheight() // 2) - (150 // 2)
-    dialog.geometry(f"400x150+{x}+{y}")
+    from tkinter import messagebox
     
-    # Conteúdo
-    frame = WayneFrame(dialog)
-    frame.pack(fill='both', expand=True, padx=20, pady=20)
+    # Estratégia mais agressiva para garantir que o diálogo apareça na frente
+    if parent:
+        try:
+            # Salva o estado original da janela pai
+            original_topmost = parent.attributes('-topmost')
+            
+            # Força a janela pai para o topo temporariamente
+            parent.attributes('-topmost', True)
+            parent.focus_force()
+            parent.lift()
+            parent.update()  # Força atualização imediata
+            
+            # Usa messagebox com a janela pai como parent
+            messagebox.showinfo(title, message, parent=parent)
+            
+            # Restaura o estado original da janela pai
+            parent.attributes('-topmost', original_topmost)
+            
+        except Exception:
+            # Fallback: usa messagebox sem parent específico
+            messagebox.showinfo(title, message)
+    else:
+        # Se não há parent, usa messagebox direto
+        messagebox.showinfo(title, message)
     
-    WayneLabel(frame, text=message, wraplength=350, font=('Arial', 12)).pack(pady=20)
-    
-    WayneButton(
-        frame, 
-        text="OK", 
-        command=dialog.destroy,
-        fg_color=COLORS['info']
-    ).pack(pady=10)
+    print("DEBUG: Dialog de info fechado")

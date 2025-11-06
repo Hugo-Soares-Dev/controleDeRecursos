@@ -6,7 +6,6 @@ from tkinter import ttk
 from config import COLORS
 from gui.components import WayneButton, WayneEntry, WayneLabel, WayneFrame, ConfirmDialog, show_error_dialog, show_info_dialog
 from services.resource_service import resource_service
-from utils.permissions import permissions
 
 
 class ResourcesWindow:
@@ -87,15 +86,26 @@ class ResourcesWindow:
             height=30
         ).pack(side='right', padx=5)
         
-        # Campo de busca
+        # Campo de busca e filtros
         search_frame = ctk.CTkFrame(list_frame, fg_color='transparent')
         search_frame.pack(fill='x', padx=10, pady=5)
         
         WayneLabel(search_frame, text="Buscar:").pack(side='left', padx=(0, 5))
         
         self.search_entry = WayneEntry(search_frame, placeholder_text="Digite para buscar...")
-        self.search_entry.pack(side='left', fill='x', expand=True)
+        self.search_entry.pack(side='left', fill='x', expand=True, padx=(0, 10))
         self.search_entry.bind('<KeyRelease>', self.on_search)
+        
+        # Filtro por status
+        WayneLabel(search_frame, text="Status:").pack(side='left', padx=(10, 5))
+        self.status_filter = ctk.CTkComboBox(
+            search_frame,
+            values=['Todos', 'Ativo', 'Manutenção', 'Inativo'],
+            width=120,
+            command=self.on_filter_change
+        )
+        self.status_filter.pack(side='left', padx=(0, 5))
+        self.status_filter.set('Todos')
         
         # Tabela de recursos
         table_frame = ctk.CTkFrame(list_frame)
@@ -235,23 +245,12 @@ class ResourcesWindow:
     
     def load_resources(self):
         """Carrega recursos na tabela"""
-        # Limpa tabela
-        for item in self.resources_tree.get_children():
-            self.resources_tree.delete(item)
+        # Reseta filtros
+        self.search_entry.delete(0, 'end')
+        self.status_filter.set('Todos')
         
-        try:
-            resources = resource_service.get_all_resources()
-            
-            for resource in resources:
-                self.resources_tree.insert('', 'end', values=(
-                    resource['id'],
-                    resource['nome'],
-                    resource['categoria_nome'],
-                    resource['status'].title(),
-                    resource['localizacao'] or 'N/A'
-                ))
-        except Exception as e:
-            show_error_dialog(self.window, "Erro", f"Erro ao carregar recursos: {str(e)}")
+        # Aplica filtros (que carregará todos os recursos)
+        self.filter_resources()
     
     def load_categories(self):
         """Carrega categorias no combobox"""
@@ -266,19 +265,43 @@ class ResourcesWindow:
     
     def on_search(self, event):
         """Realiza busca de recursos"""
-        search_term = self.search_entry.get()
+        self.filter_resources()
+    
+    def on_filter_change(self, value):
+        """Callback para mudança de filtro"""
+        self.filter_resources()
+    
+    def filter_resources(self):
+        """Aplica filtros e busca aos recursos"""
+        search_term = self.search_entry.get().lower()
+        status_filter = self.status_filter.get()
         
         # Limpa tabela
         for item in self.resources_tree.get_children():
             self.resources_tree.delete(item)
         
         try:
-            if search_term:
-                resources = resource_service.search_resources(search_term)
-            else:
-                resources = resource_service.get_all_resources()
+            resources = resource_service.get_all_resources()
             
             for resource in resources:
+                # Filtro por busca
+                if search_term:
+                    if not (search_term in resource['nome'].lower() or 
+                           search_term in resource['categoria_nome'].lower() or
+                           search_term in (resource['localizacao'] or '').lower() or
+                           search_term in (resource['codigo_identificacao'] or '').lower()):
+                        continue
+                
+                # Filtro por status
+                if status_filter != 'Todos':
+                    status_map = {
+                        'Ativo': 'ativo',
+                        'Manutenção': 'manutencao', 
+                        'Inativo': 'inativo'
+                    }
+                    if resource['status'] != status_map.get(status_filter):
+                        continue
+                
                 self.resources_tree.insert('', 'end', values=(
                     resource['id'],
                     resource['nome'],
@@ -371,22 +394,27 @@ class ResourcesWindow:
                     self.selected_resource['id'],
                     name, description, category_id, code, location, status
                 )
-                message = "Recurso atualizado com sucesso!"
+                if success:
+                    message = "Recurso atualizado com sucesso!"
+                else:
+                    show_error_dialog(self.window, "Erro", "Falha ao atualizar recurso")
+                    return
             else:
                 # Criar novo recurso
-                resource_service.create_resource(
+                resource_id = resource_service.create_resource(
                     name, description, category_id, code, location, status, self.user.id
                 )
-                success = True
-                message = "Recurso criado com sucesso!"
+                if resource_id:
+                    success = True
+                    message = "Recurso criado com sucesso!"
+                else:
+                    show_error_dialog(self.window, "Erro", "Falha ao criar recurso")
+                    return
             
-            if success:
-                show_info_dialog(self.window, "Sucesso", message)
-                self.load_resources()
-                self.clear_form()
-                self.set_form_state('new')
-            else:
-                show_error_dialog(self.window, "Erro", "Falha ao salvar recurso")
+            show_info_dialog(self.window, "Sucesso", message)
+            self.load_resources()
+            self.clear_form()
+            self.set_form_state('new')
                 
         except Exception as e:
             show_error_dialog(self.window, "Erro", f"Erro ao salvar: {str(e)}")
@@ -400,22 +428,32 @@ class ResourcesWindow:
         dialog = ConfirmDialog(
             self.window,
             "Confirmar Exclusão",
-            f"Tem certeza que deseja excluir o recurso '{self.selected_resource['nome']}'?"
+            f"Tem certeza que deseja excluir o recurso '{self.selected_resource['nome']}'?\n\nEsta ação não pode ser desfeita."
         )
         dialog.wait_window()
         
         if dialog.result:
             try:
+                # Debug - print para verificar se chegou aqui
+                print(f"Tentando excluir recurso ID: {self.selected_resource['id']}")
+                
                 success = resource_service.delete_resource(self.selected_resource['id'])
+                
+                print(f"Resultado da exclusão: {success}")
+                
                 if success:
                     show_info_dialog(self.window, "Sucesso", "Recurso excluído com sucesso!")
+                    self.selected_resource = None  # Limpa seleção
                     self.load_resources()
                     self.clear_form()
                     self.set_form_state('new')
                 else:
-                    show_error_dialog(self.window, "Erro", "Falha ao excluir recurso")
+                    show_error_dialog(self.window, "Erro", "Falha ao excluir recurso. O recurso pode estar sendo usado por outro processo.")
             except Exception as e:
-                show_error_dialog(self.window, "Erro", f"Erro ao excluir: {str(e)}")
+                print(f"Erro na exclusão: {str(e)}")
+                show_error_dialog(self.window, "Erro", f"Erro ao excluir recurso:\n{str(e)}")
+        else:
+            print("Exclusão cancelada pelo usuário")
     
     def clear_form(self):
         """Limpa formulário"""
